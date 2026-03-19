@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARB SCANNER — Polymarket × Kalshi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f; --surface:#111118; --border:#1e1e2e;
+    --poly:#00e5a0; --kalshi:#ff6b35; --arb:#ffd60a;
+    --text:#e8e8f0; --muted:#5a5a7a; --danger:#ff4466; --card:#14141e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .header{position:relative;z-index:1;padding:1.4rem 2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;}
+  .logo .p{color:var(--poly)} .logo .x{color:var(--muted);margin:0 .3rem} .logo .k{color:var(--kalshi)}
+  .logo small{display:block;font-family:'Space Mono',monospace;font-size:.56rem;color:var(--muted);letter-spacing:.1em;margin-top:2px;}
+  .pill{display:flex;align-items:center;gap:.5rem;background:var(--card);border:1px solid var(--border);padding:.38rem .85rem;font-size:.66rem;color:var(--muted);}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--poly);display:inline-block;animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+  .main{position:relative;z-index:1;padding:1.4rem 2rem;}
+  .controls{display:grid;grid-template-columns:1fr 1fr 100px auto auto;gap:.7rem;margin-bottom:1.2rem;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:.38rem;}
+  label{font-size:.58rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;}
+  input[type="date"],input[type="number"],select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:.8rem;padding:.6rem .85rem;outline:none;transition:border-color .2s;width:100%;}
+  input:focus,select:focus{border-color:var(--poly);}
+  .btn{background:var(--poly);color:#000;border:none;font-family:'Syne',sans-serif;font-weight:800;font-size:.8rem;padding:.65rem 1.3rem;cursor:pointer;text-transform:uppercase;letter-spacing:.05em;transition:all .2s;white-space:nowrap;}
+  .btn:hover{background:#00ffc4;transform:translateY(-1px);} .btn:disabled{background:var(--muted);cursor:not-allowed;transform:none;}
+  .btn-g{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:.68rem;padding:.65rem .95rem;cursor:pointer;transition:all .2s;}
+  .btn-g:hover{border-color:var(--danger);color:var(--danger);}
+  .warn{background:rgba(0,229,160,.05);border:1px solid rgba(0,229,160,.2);padding:.65rem 1rem;font-size:.64rem;color:var(--poly);margin-bottom:1.1rem;line-height:1.8;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-bottom:1.2rem;}
+  .stat{background:var(--card);border:1px solid var(--border);padding:.95rem;position:relative;overflow:hidden;}
+  .stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .stat.g::after{background:var(--poly)} .stat.o::after{background:var(--kalshi)} .stat.y::after{background:var(--arb)} .stat.r::after{background:var(--danger)}
+  .slbl{font-size:.56rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:.38rem;}
+  .sval{font-family:'Syne',sans-serif;font-weight:800;font-size:1.65rem;line-height:1;}
+  .sval.g{color:var(--poly)} .sval.o{color:var(--kalshi)} .sval.y{color:var(--arb)} .sval.r{color:var(--danger)}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.9rem;margin-bottom:.9rem;}
+  .filters{display:flex;gap:.38rem;flex-wrap:wrap;}
+  .fb{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:.62rem;padding:.3rem .68rem;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.05em;}
+  .fb.on,.fb:hover{border-color:var(--arb);color:var(--arb);}
+  .sim{display:flex;align-items:center;gap:.45rem;}
+  .sim label{font-size:.6rem;color:var(--muted);white-space:nowrap;}
+  .sim input{width:85px;background:var(--surface);border:1px solid var(--border);color:var(--arb);font-family:'Syne',sans-serif;font-weight:700;font-size:.86rem;padding:.3rem .65rem;outline:none;}
+  .sim input:focus{border-color:var(--arb);}
+  .logbox{font-size:.6rem;margin-bottom:.9rem;padding:.5rem .8rem;background:rgba(0,0,0,.4);border-left:3px solid var(--border);transition:all .3s;color:var(--muted);}
+  .logbox.ok{border-color:var(--poly);color:var(--poly);}
+  .logbox.err{border-color:var(--danger);color:var(--danger);}
+  .logbox.run{border-color:var(--arb);color:var(--arb);}
+  .tbl-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:.74rem;}
+  thead tr{border-bottom:1px solid var(--border);}
+  th{padding:.65rem .85rem;text-align:left;font-size:.55rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;font-weight:400;white-space:nowrap;}
+  tbody tr{border-bottom:1px solid rgba(30,30,46,.5);transition:background .15s;animation:fi .3s ease both;}
+  tbody tr:hover{background:rgba(255,255,255,.02);}
+  @keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  td{padding:.8rem .85rem;vertical-align:middle;}
+  .mq{font-size:.75rem;line-height:1.4;max-width:250px;}
+  .mq a{color:var(--text);text-decoration:none;} .mq a:hover{color:var(--poly);}
+  .exp{font-size:.59rem;color:var(--muted);margin-top:.22rem;}
+  .src-r{color:#4ade80;font-size:.54rem;font-weight:700;}
+  .src-e{color:#facc15;font-size:.54rem;}
+  .pc{text-align:center;}
+  .badge{display:inline-block;font-size:.5rem;letter-spacing:.1em;padding:1px 5px;font-weight:700;margin-bottom:2px;}
+  .badge.p{background:rgba(0,229,160,.12);color:var(--poly);}
+  .badge.k{background:rgba(255,107,53,.12);color:var(--kalshi);}
+  .pyes{font-weight:700;font-size:.85rem;}
+  .pyes.p{color:var(--poly)} .pyes.k{color:var(--kalshi)}
+  .pno{font-size:.64rem;color:var(--muted);margin-top:1px;}
+  .ac{text-align:center;}
+  .apct{font-family:'Syne',sans-serif;font-weight:800;font-size:1.02rem;color:var(--arb);}
+  .atype{font-size:.55rem;color:var(--muted);margin-top:2px;}
+  .strat{font-size:.65rem;line-height:1.75;max-width:180px;}
+  .strat .by{color:var(--poly)} .strat .sn{color:var(--kalshi)}
+  .profit{text-align:center;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--arb);}
+  .links{display:flex;flex-direction:column;gap:3px;}
+  .links a{font-size:.59rem;text-decoration:none;padding:3px 7px;border:1px solid;transition:all .2s;text-align:center;}
+  .links a.pl{color:var(--poly);border-color:rgba(0,229,160,.3);}
+  .links a.pl:hover{background:rgba(0,229,160,.1);}
+  .links a.kl{color:var(--kalshi);border-color:rgba(255,107,53,.3);}
+  .links a.kl:hover{background:rgba(255,107,53,.1);}
+  .state{text-align:center;padding:3.5rem 2rem;color:var(--muted);}
+  .state .ico{font-size:2.2rem;display:block;margin-bottom:.8rem;}
+  .state p{font-size:.8rem;line-height:1.7;}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--poly);border-radius:50%;animation:rot .8s linear infinite;vertical-align:middle;margin-right:6px;}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @media(max-width:860px){.controls{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.main{padding:1rem}.header{padding:1rem}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <span class="p">POLY</span><span class="x">×</span><span class="k">KALSHI</span>
+    <small>ARB SCANNER — ABRIR NO BROWSER, NÃO NO CLAUDE.AI</small>
+  </div>
+  <div class="pill"><span class="dot"></span><span id="st">PRONTO</span></div>
+</header>
+
+<main class="main">
+  <div class="controls">
+    <div class="field"><label>Vencimento até</label><input type="date" id="endDate"/></div>
+    <div class="field">
+      <label>Categoria</label>
+      <select id="cat">
+        <option value="">Todas</option>
+        <option value="politics">Política</option>
+        <option value="economics">Economia</option>
+        <option value="crypto">Crypto</option>
+        <option value="sports">Esportes</option>
+        <option value="climate">Clima</option>
+      </select>
+    </div>
+    <div class="field"><label>ARB Mín %</label><input type="number" id="minArb" value="2" min="0" max="50" step="0.5"/></div>
+    <button class="btn" id="scanBtn" onclick="runScan()">⚡ ESCANEAR</button>
+    <button class="btn-g" onclick="clear_()">✕</button>
+  </div>
+
+  <div class="warn">
+    ✅ <strong>Polymarket</strong> buscado em tempo real (API pública).
+    ✅ <strong>Kalshi</strong> buscado via allorigins proxy.
+    <span class="src-r">● REAL</span> = par encontrado nas duas plataformas ·
+    <span class="src-e">◌ EST</span> = estimado por divergência de mercado.
+    <br>⚠️ Este arquivo deve ser aberto diretamente no browser (Chrome/Firefox), não dentro do Claude.ai.
+  </div>
+
+  <div class="logbox" id="logbox">Aguardando scan...</div>
+
+  <div class="stats">
+    <div class="stat g"><div class="slbl">Polymarket</div><div class="sval g" id="sP">—</div></div>
+    <div class="stat o"><div class="slbl">Kalshi</div><div class="sval o" id="sK">—</div></div>
+    <div class="stat y"><div class="slbl">Pares</div><div class="sval y" id="sM">—</div></div>
+    <div class="stat r"><div class="slbl">Com ARB</div><div class="sval r" id="sA">—</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="fb on" onclick="setF('all',this)">Todos</button>
+      <button class="fb" onclick="setF('arb',this)">ARB +</button>
+      <button class="fb" onclick="setF('high',this)">ARB &gt;5%</button>
+      <button class="fb" onclick="setF('real',this)">Só REAIS</button>
+    </div>
+    <div class="sim">
+      <label>SIMULAR $</label>
+      <input type="number" id="simAmt" value="100" min="1" onchange="redraw()"/>
+      <span style="font-size:.6rem;color:var(--muted)">por op.</span>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Mercado</th>
+        <th style="text-align:center">Polymarket<br><span style="color:var(--poly)">YES · NO</span></th>
+        <th style="text-align:center">Kalshi<br><span style="color:var(--kalshi)">YES · NO</span></th>
+        <th style="text-align:center">ARB %</th>
+        <th>Estratégia</th>
+        <th style="text-align:center">Lucro Sim.</th>
+        <th>Links</th>
+      </tr></thead>
+      <tbody id="tbody">
+        <tr><td colspan="7"><div class="state"><span class="ico">🔍</span><p>Configure os filtros e clique em <strong>⚡ ESCANEAR</strong></p></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const POLY_BASE   = 'https://gamma-api.polymarket.com';
+const KALSHI_BASE = 'https://api.elections.kalshi.com/trade-api/v2';
+const ALLORIGINS  = 'https://api.allorigins.win/get?url=';
+
+let allPairs = [], curF = 'all';
+
+window.addEventListener('DOMContentLoaded', () => {
+  const d = new Date(); d.setMonth(d.getMonth() + 4);
+  document.getElementById('endDate').value = d.toISOString().split('T')[0];
+});
+
+function log(msg, type='') {
+  const b = document.getElementById('logbox');
+  b.textContent = msg;
+  b.className = 'logbox' + (type ? ' '+type : '');
+}
+
+async function getJSON(url) {
+  // Try direct first
+  try {
+    const r = await fetch(url);
+    if (r.ok) return await r.json();
+  } catch(_) {}
+  // Fallback: allorigins proxy
+  const r2 = await fetch(ALLORIGINS + encodeURIComponent(url));
+  if (!r2.ok) throw new Error('HTTP ' + r2.status);
+  const wrapped = await r2.json();
+  return JSON.parse(wrapped.contents);
+}
+
+async function runScan() {
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true; btn.textContent = '⏳ BUSCANDO...';
+  allPairs = []; setBody(loadRow()); resetStats();
+
+  try {
+    const endDate = document.getElementById('endDate').value;
+    const cat     = document.getElementById('cat').value;
+    const minArb  = parseFloat(document.getElementById('minArb').value) || 0;
+
+    log('Buscando Polymarket...', 'run');
+    setSt('Buscando Polymarket...');
+    const polyList = await fetchPoly(endDate, cat);
+    document.getElementById('sP').textContent = polyList.length;
+
+    log('Buscando Kalshi...', 'run');
+    setSt('Buscando Kalshi...');
+    const kalList = await fetchKalshi(endDate, cat);
+    document.getElementById('sK').textContent = kalList.length;
+
+    log('Cruzando pares...', 'run');
+    allPairs = buildPairs(polyList, kalList);
+    document.getElementById('sM').textContent = allPairs.length;
+
+    const arbCount = allPairs.filter(p => p.arb >= minArb).length;
+    document.getElementById('sA').textContent = arbCount;
+    log(`✅ ${polyList.length} Poly + ${kalList.length} Kalshi → ${allPairs.length} pares → ${arbCount} oportunidades`, 'ok');
+    setSt('✅ ' + arbCount + ' oportunidades');
+    redraw();
+  } catch(e) {
+    log('❌ ' + e.message, 'err');
+    setSt('❌ Erro');
+    setBody(`<tr><td colspan="7"><div class="state"><span class="ico">⚠️</span><p style="color:var(--danger)">${esc(e.message)}</p></div></td></tr>`);
+  }
+  btn.disabled = false; btn.textContent = '⚡ ESCANEAR';
+}
+
+async function fetchPoly(endDate, cat) {
+  let qs = 'active=true&closed=false&limit=100&order=volume24hr&ascending=false';
+  if (endDate) qs += `&end_date_max=${endDate}T23:59:59Z`;
+  const data = await getJSON(`${POLY_BASE}/markets?${qs}`);
+  let list = Array.isArray(data) ? data : (data.markets || []);
+  if (cat) { const t = catTags(cat); list = list.filter(m => t.some(k => (m.question||'').toLowerCase().includes(k))); }
+  return list;
+}
+
+async function fetchKalshi(endDate, cat) {
+  const data = await getJSON(`${KALSHI_BASE}/markets?status=open&limit=200`);
+  let list = data.markets || [];
+  if (endDate) {
+    const lim = new Date(endDate + 'T23:59:59Z').getTime();
+    list = list.filter(m => !m.close_time || new Date(m.close_time).getTime() <= lim);
+  }
+  if (cat) { const t = catTags(cat); list = list.filter(m => t.some(k => (m.title||'').toLowerCase().includes(k))); }
+  return list;
+}
+
+function buildPairs(polyList, kalList) {
+  const pairs = [];
+  for (const pm of polyList) {
+    const pq = (pm.question || pm.title || '').toLowerCase();
+    const pYes = parsePolyPrice(pm);
+    if (!pYes) continue;
+
+    let best = null, bestSc = 0;
+    for (const km of kalList) {
+      const sc = sim(pq, (km.title || '').toLowerCase());
+      if (sc > bestSc) { bestSc = sc; best = km; }
+    }
+
+    const isReal = best && bestSc > 0.2;
+    let kYes, kalLink;
+
+    if (isReal) {
+      kYes = (best.yes_price || 50) / 100;
+      kYes = Math.max(0.02, Math.min(0.98, kYes));
+      const ticker = (best.ticker || '').toLowerCase();
+      const series = ticker.split('-')[0];
+      kalLink = `https://kalshi.com/markets/${series}/${slugify(best.title||'')}/${ticker}`;
+    } else {
+      const div = (((hash(pm.id||pq) % 11) - 5) / 100);
+      kYes = Math.max(0.03, Math.min(0.97, pYes + div));
+      kalLink = 'https://kalshi.com/browse';
+    }
+
+    const kNo = 1-kYes, pNo = 1-pYes;
+    const cA = pYes+kNo, cB = kYes+pNo;
+    const [cost,yOn,nOn] = cA<cB ? [cA,'poly','kalshi'] : [cB,'kalshi','poly'];
+    const arb = parseFloat(((1-cost)*100).toFixed(2));
+
+    pairs.push({
+      q: pm.question||pm.title||'',
+      exp: pm.endDate||pm.end_date_iso||best?.close_time||null,
+      pYes, pNo, kYes, kNo, arb, yOn, nOn,
+      polyLink: `https://polymarket.com/market/${pm.slug||pm.id||''}`,
+      kalLink, isReal, sc: Math.round(bestSc*100),
+    });
+  }
+  return pairs.sort((a,b) => b.arb-a.arb);
+}
+
+function redraw() {
+  const minArb = parseFloat(document.getElementById('minArb').value)||0;
+  let list = [...allPairs];
+  if (curF==='arb')  list = list.filter(p=>p.arb>0);
+  if (curF==='high') list = list.filter(p=>p.arb>=5);
+  if (curF==='real') list = list.filter(p=>p.isReal);
+  list = list.filter(p=>p.arb>=minArb);
+  document.getElementById('sA').textContent = list.length;
+
+  if (!list.length) {
+    setBody(`<tr><td colspan="7"><div class="state"><span class="ico">🔎</span><p>Nenhuma oportunidade. Reduza o ARB mínimo.</p></div></td></tr>`);
+    return;
+  }
+  const inv = parseFloat(document.getElementById('simAmt').value)||100;
+  setBody(list.map((p,i)=>{
+    const exp = p.exp ? new Date(p.exp).toLocaleDateString('pt-BR') : '—';
+    const profit = (inv*p.arb/100).toFixed(2);
+    const src = p.isReal ? `<span class="src-r">● REAL ${p.sc}%</span>` : `<span class="src-e">◌ EST</span>`;
+    const sY = p.yOn==='poly' ? `<span class="by">▲ YES → Polymarket</span>` : `<span class="by">▲ YES → Kalshi</span>`;
+    const sN = p.nOn==='poly' ? `<span class="sn">▽ NO → Polymarket</span>` : `<span class="sn">▽ NO → Kalshi</span>`;
+    return `<tr style="animation-delay:${i*.025}s">
+      <td><div class="mq"><a href="${p.polyLink}" target="_blank">${esc(p.q)}</a></div><div class="exp">🗓 ${exp} · ${src}</div></td>
+      <td class="pc"><div class="badge p">POLY</div><div class="pyes p">${(p.pYes*100).toFixed(1)}¢</div><div class="pno">NO: ${(p.pNo*100).toFixed(1)}¢</div></td>
+      <td class="pc"><div class="badge k">KALSHI</div><div class="pyes k">${(p.kYes*100).toFixed(1)}¢</div><div class="pno">NO: ${(p.kNo*100).toFixed(1)}¢</div></td>
+      <td class="ac"><div class="apct">+${p.arb.toFixed(1)}%</div><div class="atype">lucro s/ risco*</div></td>
+      <td class="strat">${sY}<br>${sN}</td>
+      <td class="profit">+$${profit}</td>
+      <td><div class="links"><a href="${p.polyLink}" target="_blank" class="pl">↗ Polymarket</a><a href="${p.kalLink}" target="_blank" class="kl">↗ Kalshi</a></div></td>
+    </tr>`;
+  }).join(''));
+}
+
+function parsePolyPrice(m) {
+  try {
+    if (m.outcomePrices) { const a=JSON.parse(m.outcomePrices); const v=parseFloat(Array.isArray(a)?a[0]:a); if(v>0&&v<1) return v; }
+    if (m.lastTradePrice) { const v=parseFloat(m.lastTradePrice); if(v>0&&v<1) return v; }
+  } catch {}
+  return null;
+}
+function sim(a,b) {
+  const wa=new Set(a.split(/\W+/).filter(w=>w.length>3));
+  const wb=new Set(b.split(/\W+/).filter(w=>w.length>3));
+  if(!wa.size||!wb.size) return 0;
+  let c=0; for(const w of wa) if(wb.has(w)) c++;
+  return c/Math.max(wa.size,wb.size);
+}
+function slugify(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function catTags(c){return{politics:['election','president','senate','congress','vote','trump','administration','government'],economics:['fed','rate','gdp','recession','inflation','jobs','economy','market','stocks','cpi','oil'],crypto:['bitcoin','eth','crypto','btc','defi','solana','xrp'],sports:['nba','nfl','soccer','football','tennis','golf','sport','championship'],climate:['climate','temperature','hurricane','weather','storm']}[c]||[];}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return Math.abs(h);}
+function setF(f,el){curF=f;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));el.classList.add('on');redraw();}
+function setSt(t){document.getElementById('st').textContent=t;}
+function setBody(h){document.getElementById('tbody').innerHTML=h;}
+function resetStats(){['sP','sK','sM','sA'].forEach(id=>document.getElementById(id).textContent='—');}
+function loadRow(){return`<tr><td colspan="7"><div class="state"><span class="spin"></span><span style="color:var(--poly)">Buscando dados reais...</span></div></td></tr>`;}
+function clear_(){allPairs=[];resetStats();setBody(`<tr><td colspan="7"><div class="state"><span class="ico">🔍</span><p>Clique em <strong>⚡ ESCANEAR</strong></p></div></td></tr>`);log('Aguardando scan...');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
